@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 네컷</title>
+<meta name="claude:search" content="브라우저에서 바로 쓰는 네컷 사진 부스. 타이머에 맞춰 여러 장 찍거나 사진을 불러온 뒤 네 장을 골라 프레임 색, 필터, 문구를 입히고 이미지로 저장한다. 빨간 커튼이 달린 사진 부스 모양의 화면이며, 포토부스, 네컷 사진, photo booth strip 이라고도 부른다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--red:#d7263d;--deep:#a3122a;--paper:#fff;--ink:#1d1114;--soft:#f6e9ea;--yellow:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;
+  background:var(--red) repeating-linear-gradient(90deg,#b81a31 0,#d7263d 26px,#e8415a 44px,#d7263d 62px,#b81a31 88px)}
+header{background:var(--ink);color:#fff;padding:14px max(5vw,16px);display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap}
+h1{font:400 34px/1.05 "Do Hyeon","Apple SD Gothic Neo",sans-serif;margin:0}
+header p{margin:0;font-size:14px;color:#e9d9dc}
+h2{font:400 22px/1.2 "Do Hyeon","Apple SD Gothic Neo",sans-serif;margin:0 0 8px}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,3vw,36px) 16px 48px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,320px);align-items:start}
+.booth{background:var(--paper);border-radius:22px;padding:clamp(14px,2.4vw,26px);box-shadow:0 10px 0 var(--deep)}
+#screen{position:relative;margin:0 auto;background:#1d1114;border-radius:14px;overflow:hidden;color:#fff;aspect-ratio:var(--r);width:min(100%,calc(max(300px,100dvh - 330px)*var(--rn)))}
+#screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#screen video.mir{transform:scaleX(-1)}
+#idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+#idle p{margin:0;font-size:15px;max-width:26em}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(110px,24vw,190px)/1 "Do Hyeon",sans-serif;text-shadow:0 0 6px #1d1114,0 0 22px #1d1114cc,0 4px 0 #1d1114;pointer-events:none}
+#nth{position:absolute;top:12px;left:12px;background:var(--yellow);color:var(--ink);border-radius:99px;padding:3px 14px;font-weight:600}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:f .45s ease-out}@keyframes f{0%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#flash.on{animation:none}}
+button,.btn{font:600 16px/1.2 inherit;font-family:inherit;min-height:46px;padding:10px 18px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--yellow);font-size:19px;min-height:56px;padding-inline:28px}
+:focus-visible,input:focus-visible+span{outline:3px solid #1769ff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mid{justify-content:center;margin-top:16px}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;padding:0;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:16px 28px;margin-top:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:10px;background:var(--soft)}
+.seg input:checked+span{background:var(--ink);color:#fff}
+.seg i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
+#picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:20px}
+#picks button{position:relative;padding:0;border:0;border-radius:8px;overflow:hidden;aspect-ratio:var(--r);background:#1d1114}
+#picks canvas{width:100%;height:100%;object-fit:cover;display:block;opacity:.5}
+#picks [aria-pressed=true] canvas{opacity:1}
+#picks b{position:absolute;top:5px;left:5px;width:28px;height:28px;border-radius:50%;background:var(--yellow);color:var(--ink);display:grid;place-items:center}
+.stack>*+*{margin-top:20px}
+#cap{width:100%;min-height:46px;font:16px "IBM Plex Sans KR",sans-serif;padding:8px 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--red)}
+.print{text-align:center;position:sticky;top:16px}
+.slot{background:var(--ink);height:16px;border-radius:99px;box-shadow:0 3px 0 #ffffff40}
+#out{display:block;margin:-8px auto 0;max-width:calc(100% - 32px);max-height:min(74vh,660px);box-shadow:0 8px 0 #0004}
+.print p{color:#fff;font-size:15px;margin:18px 0 0}
+#msg{min-height:1.6em;margin:12px 0 0;text-align:center;font-weight:600}
+.hint{font-size:14px;margin:0 0 10px}
+dialog{border:0;border-radius:18px;padding:20px;max-width:min(92vw,460px);color:var(--ink);text-align:center}dialog::backdrop{background:#1d1114d0}
+dialog img{display:block;max-width:100%;max-height:62vh;margin:12px auto}
+@media(max-width:760px){.print{position:static}main{grid-template-columns:minmax(0,1fr)}body.edit .print{order:-1}body.edit #out{max-height:50vh}.mid .btn,.mid button{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<header><h1>오늘의 네컷</h1><p>사진은 서버로 보내지 않고 이 기기 안에서만 만들어요.</p></header>
+<main>
+<section class="booth">
+  <div id="shoot">
+    <div id="screen">
+      <video id="cam" playsinline muted hidden></video>
+      <div id="idle"><p id="idleText">카메라를 켜면 여기에 내 모습이 보여요.</p>
+        <button class="go" id="on">카메라 켜기</button></div>
+      <div id="nth" hidden></div><div id="count" aria-live="assertive"></div><div id="flash"></div>
+    </div>
+    <div class="row mid" id="liveBar" hidden>
+      <button class="go" id="start">촬영 시작</button>
+      <button id="flip">카메라 전환</button>
+    </div>
+    <div class="row mid" id="fileBar">
+      <label class="btn" for="one" id="oneBtn" hidden>한 장 찍기</label>
+      <input id="one" type="file" accept="image/*" capture="user" hidden>
+      <button id="album">앨범에서 고르기</button>
+      <input id="many" type="file" accept="image/*" multiple hidden>
+      <button id="next" hidden>네 장 고르러 가기</button>
+    </div>
+    <p id="msg" role="status"></p>
+    <div class="opts" id="opts">
+      <fieldset><legend>사진 모양</legend><div class="seg" id="lay"></div></fieldset>
+      <fieldset><legend>촬영 간격</legend><div class="seg" id="sec"></div></fieldset>
+      <fieldset><legend>찍을 장수</legend><div class="seg" id="num"></div></fieldset>
+      <label class="chk"><input type="checkbox" id="snd" checked>카운트다운 소리</label>
+    </div>
+  </div>
+  <div id="edit" class="stack" hidden>
+    <div><h2>마음에 드는 네 장을 순서대로 누르세요</h2>
+      <p class="hint">다시 누르면 빠져요. 번호가 사진이 들어갈 자리예요.</p>
+      <div id="picks"></div></div>
+    <fieldset><legend>사진 모양</legend><div class="seg" id="lay2"></div></fieldset>
+    <fieldset><legend>프레임</legend><div class="seg" id="frm"></div></fieldset>
+    <fieldset><legend>필터</legend><div class="seg" id="fil"></div></fieldset>
+    <div><label for="cap" style="font-weight:600">아래에 넣을 문구</label>
+      <input id="cap" maxlength="18" placeholder="오늘의 네컷" autocomplete="off">
+      <label class="chk"><input type="checkbox" id="dat" checked>날짜 넣기</label></div>
+    <div class="row">
+      <button class="go" id="save">이미지 저장</button>
+      <button id="share" hidden>공유하기</button>
+      <button id="again">다시 찍기</button>
+    </div>
+    <p id="msg2" role="status" style="margin-top:12px"></p>
+  </div>
+</section>
+<section class="print" aria-label="완성 미리보기"><div class="slot"></div><canvas id="out" role="img" aria-label="네컷 사진 미리보기"></canvas><p id="sample">그림은 예시예요. 찍으면 내 사진으로 바뀌어요.</p></section>
+</main>
+<dialog id="dlg"><b>사진을 길게 누르거나 오른쪽 클릭해서 저장하세요</b><img id="big" alt="완성된 네컷 사진"><button id="shut">닫기</button></dialog>
+<script>
+{
+const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
+// 크기 단위는 인쇄 px. k는 저장 배율
+const LAY={
+  grid:{n:'2×2',w:1200,h:1800,k:1.5,cw:540,ch:720,r:'3/4',at:i=>[48+(i%2)*564,48+(i>>1)*744],cap:[600,1640,84,36]},
+  strip:{n:'세로 한 줄',w:600,h:1800,k:2,cw:528,ch:396,r:'4/3',at:i=>[36,36+i*414],cap:[300,1718,46,22]}};
+const FRM={
+  black:{n:'검정',bg:'#161214',ink:'#fff'},white:{n:'하양',bg:'#fff',ink:'#1d1114'},
+  red:{n:'빨강',bg:'#d7263d',ink:'#fff'},sky:{n:'하늘',bg:'#8fd0f5',ink:'#12304a'},
+  butter:{n:'버터',bg:'#ffe28a',ink:'#4a3208'},
+  check:{n:'체크',bg:'#ffc4d6',ink:'#8c1540',pat:'check'},
+  snow:{n:'눈 오는 밤',bg:'#1c2f5e',ink:'#fff',pat:'snow'},
+  heart:{n:'하트',bg:'#fff',ink:'#d7263d',pat:'heart'}};
+const pw=(v,g)=>255*Math.pow(v/255,g);
+const FIL={
+  none:{n:'원본'},
+  bright:{n:'뽀얗게',f:(r,g,b)=>[pw(r,.72)+4,pw(g,.75)+2,pw(b,.75)+3]},
+  film:{n:'필름',f:(r,g,b)=>[r*.92+24,g*.88+16,b*.74+26]},
+  cool:{n:'차갑게',f:(r,g,b)=>[r*.93,g*1.0+3,b*1.06+10]},
+  mono:{n:'흑백',f:(r,g,b)=>{const y=(r*.3+g*.59+b*.11-128)*1.18+134;return[y,y,y]}}};
+const S={lay:'grid',sec:'5',num:'8',frm:'black',fil:'none'};
+let shots=[],sel=[],stream=null,face='user',busy=false,stop=false,live=false,sid=0,ac=null;
+const cache=new Map();
+
+const seg=(el,key,list,fn)=>{
+  $(el).innerHTML=list.map(([v,n,c])=>`<label><input type="radio" id="${el}-${v}" name="${el}" value="${v}" ${S[key]===v?'checked':''}><span>${c?`<i style="background:${c}"></i>`:''}${n}</span></label>`).join('');
+  $(el).onchange=e=>{S[key]=e.target.value;fn&&fn()}};
+const layList=Object.entries(LAY).map(([v,l])=>[v,l.n]);
+const setLay=()=>{for(const p of['lay','lay2'])$(p+'-'+S.lay).checked=true;
+  const l=LAY[S.lay];document.body.style.setProperty('--r',l.r);document.body.style.setProperty('--rn',l.cw/l.ch);draw()};
+
+const cover=(c,img,x,y,w,h)=>{const s=Math.max(w/img.width,h/img.height),a=w/s,b=h/s;c.drawImage(img,(img.width-a)/2,(img.height-b)/2,a,b,x,y,w,h)};
+function cell(s,l){
+  const key=[s.id,S.lay,S.fil].join();if(cache.has(key))return cache.get(key);
+  const c=document.createElement('canvas');c.width=l.cw*l.k;c.height=l.ch*l.k;
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';cover(g,s.img,0,0,c.width,c.height);
+  const f=FIL[S.fil].f;
+  if(f){const d=g.getImageData(0,0,c.width,c.height),p=d.data;
+    for(let i=0;i<p.length;i+=4){const o=f(p[i],p[i+1],p[i+2]);p[i]=o[0];p[i+1]=o[1];p[i+2]=o[2]}g.putImageData(d,0,0)}
+  if(cache.size>12)cache.delete(cache.keys().next().value);
+  cache.set(key,c);return c}
+function doodle(g,i,x,y,w,h){ // 예시 그림
+  const [bg,skin,hair,top]=[['#ffd23f','#ffe0c7','#3a2320','#d7263d'],['#8fd0f5','#f6c9a4','#7a3b1d','#fff'],['#ffb3c7','#ffe0c7','#1d1114','#2b59c3'],['#b9e3c6','#f1bf98','#5a2d5c','#ffd23f']][i];
+  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle=bg;g.fillRect(x,y,w,h);
+  const u=Math.min(w,h)/10;g.translate(x+w/2+(i%2?u*.5:-u*.5),y+h-u*5.2);g.rotate((i%2?1:-1)*.08);
+  const o=(c,a,b,r,q=r)=>{g.fillStyle=c;g.beginPath();g.ellipse(a*u,b*u,r*u,q*u,0,0,7);g.fill()};
+  o(hair,0,-.4,2.7,i%2?2.8:3.1);if(i%2===0)g.fillRect(-2.7*u,-.4*u,5.4*u,3.6*u);else{o(hair,-2.3,-2.4,1);o(hair,2.3,-2.4,1)}
+  o(top,0,5.6,3.6,2.9);o(skin,0,2.5,.9,1);o(skin,0,.1,2.15,2.3);
+  g.fillStyle=hair;g.beginPath();g.ellipse(0,-1.25*u,2.2*u,1.15*u,0,Math.PI,0);g.fill();
+  o('#ff8f8f88',-1.3,.75,.42,.28);o('#ff8f8f88',1.3,.75,.42,.28);
+  g.strokeStyle=g.fillStyle='#1d1114';g.lineWidth=.2*u;g.lineCap='round';
+  const arc=(a,b,r,s,e)=>{g.beginPath();g.arc(a*u,b*u,r*u,s,e);g.stroke()};
+  if(i===1)arc(-.85,.15,.32,Math.PI,0);else o('#1d1114',-.85,.05,.22,.28);
+  if(i===1||i===2)arc(.85,.15,.32,Math.PI,0);else o('#1d1114',.85,.05,.22,.28);
+  if(i===3)o('#a3122a',0,1.2,.4,.5);else arc(0,.85,.55,.15,Math.PI-.15);
+  // 브이
+  g.strokeStyle=skin;g.lineWidth=.55*u;const s=i%2?-1:1;
+  for(const a of[-.45,.45]){g.beginPath();g.moveTo(s*3.3*u,2.3*u);g.lineTo((s*3.3+a*1.3)*u,.5*u);g.stroke()}
+  o(skin,s*3.3,2.6,.75);g.restore()}
+function heart(g,x,y,r){g.beginPath();g.moveTo(x,y+r);g.bezierCurveTo(x-r*1.8,y-r*.2,x-r*.8,y-r*1.3,x,y-r*.4);g.bezierCurveTo(x+r*.8,y-r*1.3,x+r*1.8,y-r*.2,x,y+r);g.fill()}
+function back(g,l,f){
+  g.fillStyle=f.bg;g.fillRect(0,0,l.w,l.h);
+  if(f.pat==='check'){g.fillStyle='#ff8fb0';const s=l.w/(l.w>700?20:12);for(let y=0;y*s<l.h;y++)for(let x=y%2;x*s<l.w;x+=2)g.fillRect(x*s,y*s,s,s)}
+  if(f.pat==='snow'||f.pat==='heart'){let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647;
+    for(let i=0;i<(l.w>700?260:170);i++){const x=rnd()*l.w,y=rnd()*l.h,r=rnd();
+      if(f.pat==='snow'){g.fillStyle=`rgba(255,255,255,${.45+r*.55})`;g.beginPath();g.arc(x,y,2+r*7,0,7);g.fill()}
+      else{g.fillStyle=r>.5?'#ff9db3':'#e8415a';heart(g,x,y,6+r*9)}}}}
+let fontText='';
+function draw(){
+  const l=LAY[S.lay],f=FRM[S.frm],c=$('out'),g=c.getContext('2d');
+  c.width=l.w*l.k;c.height=l.h*l.k;g.scale(l.k,l.k);back(g,l,f);
+  for(let i=0;i<4;i++){const [x,y]=l.at(i),s=shots.find(s=>s.id===sel[i]);
+    if(s)g.drawImage(cell(s,l),x,y,l.cw,l.ch);
+    else if(!shots.length)doodle(g,i,x,y,l.cw,l.ch);
+    else{g.fillStyle='#9a8d90';g.fillRect(x,y,l.cw,l.ch);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`${l.ch*.3}px "Do Hyeon",sans-serif`;g.fillText(i+1,x+l.cw/2,y+l.ch/2)}}
+  const t=$('cap').value.trim()||'오늘의 네컷',d=new Date(),ds=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('.');
+  const [cx,cy,a,b]=l.cap,on=$('dat').checked;let z=a;g.textAlign='center';g.textBaseline='middle';
+  const font=s=>`${s}px "Do Hyeon","Apple SD Gothic Neo",sans-serif`;g.font=font(z);
+  while(g.measureText(t).width>l.cw*(l.w>700?1.85:.95)&&z>14)g.font=font(--z);
+  const tw=g.measureText(t).width;
+  if(f.pat){const pw=Math.max(tw,b*6)+a*.8,ph=a*1.25+(on?b*1.3:0);g.fillStyle=f.bg;g.beginPath();g.rect(cx-pw/2,cy-a*.72,pw,ph);g.fill();g.font=font(z)}
+  g.fillStyle=f.ink;g.fillText(t,cx,on?cy-a*.1:cy);
+  if(on){g.font=font(b);g.fillText(ds,cx,cy+a*.5+b*.45)}
+  $('save').disabled=$('share').disabled=![0,1,2,3].every(j=>sel[j]);
+  const key=t+ds;if(key!==fontText){fontText=key;document.fonts?.load('40px "Do Hyeon"',key+'1234').then(r=>r.length&&draw(),()=>{})}
+}
+function picks(){
+  $('picks').replaceChildren(...shots.map((s,i)=>{const n=sel.indexOf(s.id),b=document.createElement('button');
+    b.setAttribute('aria-pressed',n>=0);b.setAttribute('aria-label',`${i+1}번째 사진${n>=0?`, ${n+1}번 자리`:''}`);
+    b.append(s.th);if(n>=0){const k=document.createElement('b');k.textContent=n+1;b.append(k)}
+    b.onclick=()=>{if(n>=0)sel[n]=null;else{let e=[0,1,2,3].find(j=>!sel[j]);if(e===undefined){$('msg2').textContent='네 장이 다 찼어요. 바꿀 사진을 먼저 빼 주세요.';return}sel[e]=s.id}
+      $('msg2').textContent='';picks();draw();$('picks').children[i].focus()};return b}));
+  }
+function add(src,w,h,mirror){
+  const k=Math.min(1,1920/Math.max(w,h)),c=document.createElement('canvas');c.width=w*k;c.height=h*k;
+  const g=c.getContext('2d');if(mirror){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(src,0,0,c.width,c.height);
+  const th=document.createElement('canvas'),q=360/Math.max(c.width,c.height);th.width=c.width*q;th.height=c.height*q;th.getContext('2d').drawImage(c,0,0,th.width,th.height);
+  const s={id:++sid,img:c,th};shots.push(s);if(shots.length<=4)sel.push(s.id);$('sample').hidden=true;draw()}
+function stage(e){
+  document.body.classList.toggle('edit',e);$('shoot').hidden=e;$('edit').hidden=!e;
+  if(e){off();picks();draw();$('msg2').textContent=''}scrollTo(0,0)}
+function reset(){shots=[];sel=[];cache.clear();$('sample').hidden=false;$('next').hidden=true;$('msg').textContent='';draw()}
+
+function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true;$('idle').hidden=false;$('liveBar').hidden=true;$('fileBar').hidden=false}
+function fallback(text){live=false;off();$('idleText').textContent=text;$('on').textContent='카메라 다시 켜기';$('oneBtn').hidden=false}
+async function on(){
+  if(!navigator.mediaDevices?.getUserMedia)return fallback('여기서는 실시간 카메라를 쓸 수 없어요. 아래 버튼으로 한 장씩 찍거나 앨범에서 골라 주세요.');
+  $('on').disabled=true;
+  try{
+    stream?.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:face,width:{ideal:1920},height:{ideal:1080}}});
+    const v=$('cam');v.srcObject=stream;v.classList.toggle('mir',face==='user');v.hidden=false;await v.play();live=true;
+    $('idle').hidden=true;$('liveBar').hidden=false;$('fileBar').hidden=true;$('msg').textContent='';
+  }catch(e){fallback(e.name==='NotFoundError'?'연결된 카메라를 찾지 못했어요. 앨범에서 골라도 돼요.':e.name==='NotReadableError'?'다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 켜 주세요.':'카메라가 막혀 있어요. 브라우저 주소창에서 카메라를 허용하거나, 아래 버튼으로 한 장씩 찍어 주세요.')}
+  $('on').disabled=false}
+function beep(f,t=.09){if(!$('snd').checked)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch{}}
+async function run(){
+  if(busy){stop=true;return}
+  busy=true;stop=false;reset();$('start').textContent='그만 찍기';$('flip').disabled=true;$('opts').hidden=true;$('nth').hidden=false;
+  const n=+S.num,v=$('cam');
+  for(let i=0;i<n&&!stop;i++){
+    $('nth').textContent=`${i+1} / ${n}`;
+    for(let t=+S.sec;t>0&&!stop;t--){$('count').textContent=t;beep(t===1?990:660);for(let q=0;q<10&&!stop;q++)await wait(100)}
+    $('count').textContent='';
+    if(stop||!stream||!v.videoWidth)break;
+    add(v,v.videoWidth,v.videoHeight,face==='user');beep(1500,.16);
+    const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');await wait(700)}
+  busy=false;$('count').textContent='';$('start').textContent='촬영 시작';$('flip').disabled=false;$('opts').hidden=false;$('nth').hidden=true;
+  if(shots.length>=4)stage(true);else{reset();$('msg').textContent='촬영을 멈췄어요. 준비되면 다시 시작하세요.'}}
+async function files(e){
+  const list=[...e.target.files];e.target.value='';let bad=0;
+  for(const f of list){if(shots.length>=12)break;
+    const u=URL.createObjectURL(f),m=new Image();m.src=u;
+    try{await m.decode();add(m,m.naturalWidth,m.naturalHeight,false)}catch{bad++}URL.revokeObjectURL(u)}
+  const n=shots.length;if(!n&&!bad)return;
+  $('msg').textContent=(bad?`${bad}장은 열 수 없는 형식이라 뺐어요. `:'')+(n<4?`${n}장 담았어요. ${4-n}장 더 필요해요.`:`${n}장 담았어요.`);
+  $('next').hidden=n<4;if(n>=4&&e.target.id==='many')stage(true)}
+
+const blob=()=>new Promise((y,n)=>$('out').toBlob(b=>b?y(b):n(new Error('image')),'image/png'));
+const name=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`necut-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`};
+const hosted=!!window.claude?.use;let dl=null;if(hosted)window.claude.use('downloads').then(d=>dl=d,()=>{});
+let bigUrl;const show=b=>{URL.revokeObjectURL(bigUrl);$('big').src=bigUrl=URL.createObjectURL(b);$('dlg').showModal()};
+$('save').onclick=async()=>{
+  const b=await blob();
+  if(hosted){if(!dl)return show(b);
+    try{await dl.save({filename:name(),data:b});$('msg2').textContent='저장했어요.'}catch(e){if(e?.code==='declined')$('msg2').textContent='저장을 취소했어요.';else show(b)}return}
+  const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+  $('msg2').textContent='다운로드 폴더에 저장했어요.'};
+$('share').onclick=async()=>{try{await navigator.share({files:[new File([await blob()],name(),{type:'image/png'})]})}catch(e){if(e.name!=='AbortError')show(await blob())}};
+try{if(!hosted&&navigator.canShare?.({files:[new File(['x'],'x.png',{type:'image/png'})]}))$('share').hidden=false}catch{}
+
+let sure=0;
+$('again').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('again').textContent='찍은 사진 지우고 다시';setTimeout(()=>$('again').textContent='다시 찍기',4000);return}
+  sure=0;$('again').textContent='다시 찍기';reset();stage(false);if(live)on()};
+$('on').onclick=on;$('start').onclick=run;$('flip').onclick=()=>{face=face==='user'?'environment':'user';on()};
+$('album').onclick=()=>$('many').click();$('one').onchange=$('many').onchange=files;$('next').onclick=()=>stage(true);
+$('shut').onclick=()=>$('dlg').close();$('cap').oninput=$('dat').onchange=()=>{draw();picks()};
+seg('lay','lay',layList,setLay);seg('lay2','lay',layList,()=>{setLay();picks()});
+seg('sec','sec',[['3','3초'],['5','5초'],['10','10초']]);seg('num','num',[['4','4장'],['6','6장'],['8','8장']]);
+const re=()=>{draw();picks()};
+seg('frm','frm',Object.entries(FRM).map(([v,f])=>[v,f.n,f.pat==='heart'?'#e8415a':f.bg]),re);
+seg('fil','fil',Object.entries(FIL).map(([v,f])=>[v,f.n]),re);
+setLay();
+// 카메라가 막힌 화면(미리보기 프레임 등)은 처음부터 한 장씩 찍기로 시작
+if(hosted||!navigator.mediaDevices?.getUserMedia){fallback('이 화면에서는 실시간 카메라를 쓸 수 없어요. 아래 버튼으로 한 장씩 찍거나 앨범에서 골라 주세요.');$('on').hidden=true;$('sec').parentElement.hidden=$('num').parentElement.hidden=$('snd').parentElement.hidden=true}
+}
+</script>
+</body>
+</html>
